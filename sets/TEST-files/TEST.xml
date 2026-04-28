@@ -1,0 +1,161 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<cockatrice_carddatabase version='4'>
+	<sets>
+		<set>
+			<name>TEST</name>
+			<longname>EgghubTest</longname>
+			<settype>Custom</settype>
+			<releasedate>2026-04-28</releasedate>
+		</set>
+	</sets>
+	<cards>
+		<card>
+			<name>523 dfc f</name>
+			<text>---
+(Back): 523 dfc b</text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/0_front.png" num="4a">TEST</set>
+			<prop>
+				<layout>transform</layout>
+				<side>front</side>
+				<type>Creature</type>
+				<maintype>Creature</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>2</tablerow>
+			<related attach="transform">523 dfc b</related>
+		</card>
+		<card>
+			<name>523 dfc b</name>
+			<text>---
+(Front): 523 dfc f</text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/0_back.png" num="4b">TEST</set>
+			<prop>
+				<layout>transform</layout>
+				<side>back</side>
+				<type>Creature</type>
+				<maintype>Creature</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>2</tablerow>
+			<related attach="transform">523 dfc f</related>
+		</card>
+		<card>
+			<name>1046</name>
+			<text></text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/1.png" num="6">TEST</set>
+			<prop>
+				<layout>normal</layout>
+				<side>front</side>
+				<type>Creature</type>
+				<maintype>Creature</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>2</tablerow>
+		</card>
+		<card>
+			<name>523 battle</name>
+			<text>d</text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/3.png" num="2">TEST</set>
+			<prop>
+				<layout>battle</layout>
+				<side>front</side>
+				<type>Battle</type>
+				<maintype>Battle</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>1</tablerow>
+		</card>
+		<card>
+			<name>902</name>
+			<text></text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/4.png" num="5">TEST</set>
+			<prop>
+				<layout>normal</layout>
+				<side>front</side>
+				<type>Creature</type>
+				<maintype>Creature</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>2</tablerow>
+		</card>
+		<card>
+			<name>1500</name>
+			<text></text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/5.png" num="8">TEST</set>
+			<prop>
+				<layout>normal</layout>
+				<side>front</side>
+				<type>Plane</type>
+				<maintype>Plane</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>1</tablerow>
+		</card>
+		<card>
+			<name>523 dfc battle f</name>
+			<text>---
+(Back): 523 dfc battle b</text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/6_front.png" num="3a">TEST</set>
+			<prop>
+				<layout>transform</layout>
+				<side>front</side>
+				<type>Battle</type>
+				<maintype>Battle</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>1</tablerow>
+			<related attach="transform">523 dfc battle b</related>
+		</card>
+		<card>
+			<name>523 dfc battle b</name>
+			<text>---
+(Front): 523 dfc battle f</text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/6_back.png" num="3b">TEST</set>
+			<prop>
+				<layout>transform</layout>
+				<side>back</side>
+				<type>Creature</type>
+				<maintype>Creature</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>2</tablerow>
+			<related attach="transform">523 dfc battle f</related>
+		</card>
+		<card>
+			<name>523 b</name>
+			<text></text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/7.png" num="1">TEST</set>
+			<prop>
+				<layout>normal</layout>
+				<side>front</side>
+				<type>Creature</type>
+				<maintype>Creature</maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>2</tablerow>
+		</card>
+		<card>
+			<name>Front of 1046 battle</name>
+			<text></text>
+			<set rarity="common" picurl="https://G-e-n-e-v-e-n-s-i-S.github.io/sets/TEST-files/img/8.png" num="10">TEST</set>
+			<prop>
+				<layout>normal</layout>
+				<side>front</side>
+				<type></type>
+				<maintype></maintype>
+				<manacost></manacost>
+				<cmc>0</cmc>
+			</prop>
+			<tablerow>1</tablerow>
+		</card>
+	</cards>
+</cockatrice_carddatabase>
