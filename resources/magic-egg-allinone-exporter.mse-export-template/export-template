@@ -1,9 +1,9 @@
-mse version: 2.5.7
+mse version: 2.6.0
 short name: Egg's All-in-One
 full name: Egg's All-in-One Exporter
 position hint: 009
 icon: icon.png
-version: 2025-03-31
+version: 2026-04-30
 
 depends on:
 	package: magic.mse-game
@@ -23,7 +23,7 @@ option field:
 	name: image type
 	choice: png
 	choice: jpg
-	description: Image type
+	description: Image type, png for better quality, jpg for smaller file size
 
 option field:
 	type: choice
@@ -67,6 +67,14 @@ option field:
 	choice: empty
 	description: What should display on the preview gallery for unpreviewed cards
 
+option field:
+	type: choice
+	name: transparent corners
+	choice: no
+	choice: yes
+	initial: yes
+	description: Add transparent corners to the images
+
 script:
 	fix_tm := replace@(match:"™", replace:"TM")
 	remove_quotes := replace@(match:"\"", replace:"")
@@ -80,7 +88,7 @@ script:
 		replace@(match:"	", replace:"") +
 		replace@(match:"  +", replace:" ")
 	remove_controls := replace@(match:"\r", replace:"")
-
+	
 	sanitize := to_text +
 				escape_backslash +
 				escape_breaks +
@@ -89,7 +97,7 @@ script:
 				remove_tabs +
 				apos_fix +
 				trim
-
+	
 	## remove characters that are illegal in windows filenames
 	windex := replace@(match:"[\\\\/|*<>?:\"]", replace:"")
 	## workaround windows reserved filenames
@@ -99,21 +107,27 @@ script:
 	### tag management
 	exporter_name_filter := filter_text@(match:"!exporte?r?name [^\n]+")
 	exporter_name_grabber := replace@(match:"!exporte?r?name ", replace:"")
-
+	
 	exporter_backname_filter := filter_text@(match:"!backf?a?c?e?name [^\n\<]+")
 	exporter_backname_grabber := replace@(match:"!backf?a?c?e?name ", replace:"")
-
-	card_name := { 
+	
+	card_name := {
 		given := exporter_name_grabber(exporter_name_filter(card.notes))
 		if given == "" then given := card.name
 		sanitize(remove_quotes(given))
 	}
-	card_name_2 := { 
+	card_name_2 := {
 		given := exporter_backname_grabber(exporter_backname_filter(card.notes))
 		if given == "" then given := card.name_2
 		sanitize(remove_quotes(given))
 	}
-
+	card_name_back := {
+		given := exporter_backname_grabber(exporter_backname_filter(back_face.notes))
+		if given == "" then given := exporter_backname_grabber(exporter_backname_filter(card.notes))
+		if given == "" then given := back_face.name
+		sanitize(remove_quotes(given))
+	}
+	
 	card_rarity := {
 		if card.rarity == "mythic rare"
 			then "mythic"
@@ -122,22 +136,7 @@ script:
 		else card.rarity
 	}
 	
-	devoid_ci := contains@(match:">Devoid<")
-	get_card_color := {
-		if devoid_ci(text) or is_land(type)
-			then ""
-		else (
-			  ( if contains(color, match:"white") or contains(cost, match:"W") then "W" else "" )
-			+ ( if contains(color, match:"blue") or contains(cost, match:"U") then "U" else "" )
-			+ ( if contains(color, match:"black") or contains(cost, match:"B") then "B" else "" )
-			+ ( if contains(color, match:"red") or contains(cost, match:"R") then "R" else "" )
-			+ ( if contains(color, match:"green") or contains(cost, match:"G") then "G" else "" )
-		)
-	}
-	card_color_1 := { get_card_color(text:card.text, type:card.type, color:card.card_color, cost:card.casting_cost) }
-	card_color_2 := { get_card_color(text:card.text_2, type:card.type_2, color:card.card_color_2, cost:card.casting_cost_2) }
-
-	##Fungustober's notes:
+	## Fungustober's notes:
 	#.txt implementation example:
 	#Black Lotus	artifact	cube	Artifact	0000	C	{0}	{T}, Sacrifice this artifact: Add three mana of any one color.			normal	TST		!restricted	VintageREPLACEME
 	#.json with same info:
@@ -184,6 +183,7 @@ script:
 	#chaos
 	#½
 	#∞
+	
 	v_rep := {
 		if input != "V"
 			then input
@@ -192,22 +192,39 @@ script:
 		else
 			options.v_mana_replacement
 	}
-	inline_replacement := replace@(match:"<sym(-auto)?>([^<]+)</sym(-auto)?>", replace:{mana_cost_replacement_css(_2)})
-	mana_cost_replacement := replace@(match:"([+=-])([0-9X])", replace:{ if _2 == "0" or _2 == "=" then "["+_2+"]" else "["+_1+_2+"]"})+
-		replace@(match:"([0-9HWUBRGSCV])/([WUBRGCSV])(/([WUBRGCSV]))?", replace:{"\{"+_1+"/"+_2+_3+"\}"})+
-		replace@(match:"([½∞XYZWUBRGCSTQVJFENAH])", in_context:"(?<![\{[+-])(?<!/)<match>", replace:{"\{"+_1+"\}"})+
-		replace@(match:"([1-9]?[0-9]+)", in_context:"(?<![\{[+-])(?<!\\/)<match>", replace:{"\{"+_1+"\}"})+
-		replace@(match:"V", replace:{v_rep("V")})
-	mana_cost_replacement_css := mana_cost_replacement +
+	mana_cost_replacement_css :=
+		replace@(match:"([+=-])([0-9X])", replace:{ if _2 == "0" or _2 == "=" then "["+_2+"]" else "["+_1+_2+"]"}) +
+		replace@(match:"([0-9HWUBRGSCV])/([WUBRGCSV])(/([WUBRGCSV]))?", replace:{"\{"+_1+"/"+_2+_3+"\}"}) +
+		replace@(match:"([½∞XYZWUBRGCSTQVJFENAH])", in_context:"(?<![\{[+-])(?<!/)<match>", replace:{"\{"+_1+"\}"}) +
+		replace@(match:"([1-9]?[0-9]+)", in_context:"(?<![\{[+-])(?<!\\/)<match>", replace:{"\{"+_1+"\}"}) +
+		replace@(match:"V", replace:{v_rep("V")}) +
 		replace@(match:"/", replace:"") +
 		replace@(match:"\{H([^}]*)}", replace:{"\{"+_1+"P\}"})
+	
+	inline_replacement := replace@(match:"<sym(-auto)?>([^<]+)</sym(-auto)?>", replace:{mana_cost_replacement_css(_2)})
 	
 	convert_tags := replace@(match:"<(/?[ib])(-auto|-flavor)?>", replace:{"[" + _1 + "]"})
 	
 	format_textbox := inline_replacement + convert_tags + sanitize
-
-	##Slightly more advanced CI functions to let the exporter detect land types
-	get_land_type_CI := {
+	
+	devoid_ci := contains@(match:">Devoid<")
+	get_card_color := {
+		if devoid_ci(text) or is_land(type)
+			then ""
+		else (
+			  ( if contains(color, match:"white") or contains(cost, match:"W") then "W" else "" )
+			+ ( if contains(color, match:"blue") or contains(cost, match:"U") then "U" else "" )
+			+ ( if contains(color, match:"black") or contains(cost, match:"B") then "B" else "" )
+			+ ( if contains(color, match:"red") or contains(cost, match:"R") then "R" else "" )
+			+ ( if contains(color, match:"green") or contains(cost, match:"G") then "G" else "" )
+		)
+	}
+	card_color_1 :=		{ get_card_color(text:card.text,		type:card.type,			color:card.card_color,		cost:card.casting_cost) }
+	card_color_2 :=		{ get_card_color(text:card.text_2,		type:card.type_2,		color:card.card_color_2,	cost:card.casting_cost_2) }
+	card_color_back :=	{ get_card_color(text:back_face.text,	type:back_face.type,	color:back_face.card_color,	cost:back_face.casting_cost) }
+	
+	## slightly more advanced CI functions to let the exporter detect land types
+	get_land_type_ci := {
 		  (if contains(card.type, match:"Plains") then "W" else "")
 		+ (if contains(card.type, match:"Island") then "U" else "")
 		+ (if contains(card.type, match:"Swamp") then "B" else "")
@@ -224,9 +241,9 @@ script:
 		for x from 0 to length(add)-1 do if not contains(base, match:add[x]) then base := base + add[x]
 		base
 	}
-
-	get_color_identity := {
-		land_ci := get_land_type_CI()
+	
+	get_ci := {
+		land_ci := get_land_type_ci()
 		base_ci := color_identity_statistic()
 		## if base_ci is colorless and land_ci isn't, use land_ci
 		## if land and land_ci isn't blank, use both
@@ -237,142 +254,209 @@ script:
 			then merge_ci(base_ci, with:land_ci)
 		else base_ci
 	}
-
-	##Grab special_text if it's not empty, otherwise grab rule_text
-	full_text := { if card.special_text != "" then card.special_text else card.rule_text }
-	full_text2 := { if card.special_text_2 != "" then card.special_text_2 else card.rule_text_2 }
-	full_text3 := { card.rule_text_3 }
-
-	##Shape function to deal with all the non-standard shapes
+	
+	## grab special_text if it's not empty, otherwise grab rule_text
+	full_text :=		{ if card.special_text		!= "" then card.special_text		else card.rule_text }
+	full_text_2 :=		{ if card.special_text_2	!= "" then card.special_text_2		else card.rule_text_2 }
+	full_text_back :=	{ if back_face.special_text	!= "" then back_face.special_text	else back_face.rule_text }
+	full_text_3 :=		{ card.rule_text_3 }
+	
+	## shape function to deal with all the non-standard shapes
 	get_shape := {
 		if card.shape == "emblem"
 		or card.shape == "counter"
 		or card.shape == "rulestip"
 		or card.shape == "checklist"
-		or contains (card.notes, match:"!token") and not contains (card.notes, match:"!tokens")
+		or card.shape == "designation"
+		or (contains (card.notes, match:"!token") and not contains (card.notes, match:"!tokens"))
 			then "token"
 		else card.shape
 	}
-
-	is_rotated := {
-		card_image := to_card_image(card)
-		card_width := width_of(card_image)
-		if contains(card.shape, match:"double") and lang_setting("is_battle")(card.super_type) and width_of(card_image) == 900
-			then "true"
-		else if card_width == 523 or card_width == 902 or card_width == 1039 or card_width == 1046
-			then "true"
-		else "false"
-	}
-
-	is_double_card := match@(match:"double|adventure|aftermath|spli|flip")
-	q := "\""
-	write_card := {
-		strings := [
-			"{q}card_name{q}: {q}{card_name()}{q}",
-			"{q}color{q}: {q}{card_color_1()}{q}",
-			"{q}rarity{q}: {q}{if options.draft_structure == "cube" then "cube" else card_rarity()}{q}",
-			"{q}type{q}: {q}{sanitize(card.type)}{q}",
-			"{q}number{q}: {sanitize(card_number())}",
-			"{q}color_identity{q}: {q}{get_color_identity()}{q}",
-			"{q}cost{q}: {q}{mana_cost_replacement_css(card.casting_cost)}{q}",
-			"{q}rules_text{q}: {q}{format_textbox(full_text())}{q}",
-			"{q}flavor_text{q}: {q}{format_textbox(card.flavor_text)}{q}",
-			"{q}pt{q}: {q}{sanitize(card.pt)}{q}",
-			"{q}special_text{q}: {q}{format_textbox(card.special_text)}{q}",
-			"{q}shape{q}: {q}{get_shape()}{q}",
-			"{q}set{q}: {q}{adj_setcode()}{q}",
-			"{q}loyalty{q}: {q}{sanitize(card.loyalty)}{q}",
-			"{q}artist{q}: {q}{sanitize(card.illustrator)}{q}",
-			"{q}alias{q}: {q}{sanitize(card.alias)}{q}",
-			"{q}position{q}: {q}{position(of:card, in:set)}{q}"
-		]
-		if is_double_card(card.shape) then strings := strings + [
-			"{q}card_name2{q}: {q}{card_name_2()}{q}",
-			"{q}color2{q}: {q}{card_color_2()}{q}",
-			"{q}type2{q}: {q}{sanitize(card.type_2)}{q}",
-			"{q}cost2{q}: {q}{mana_cost_replacement_css(card.casting_cost_2)}{q}",
-			"{q}rules_text2{q}: {q}{format_textbox(full_text2())}{q}",
-			"{q}flavor_text2{q}: {q}{format_textbox(card.flavor_text_2)}{q}",
-			"{q}pt2{q}: {q}{sanitize(sanitize(card.pt_2))}{q}",
-			"{q}special_text2{q}: {q}{format_textbox(card.special_text_2)}{q}",
-			"{q}loyalty2{q}: {q}{sanitize(card.loyalty_2)}{q}",
-			"{q}artist2{q}: {q}{sanitize(card.illustrator_2)}{q}",
-			"{q}alias2{q}: {q}{sanitize(card.alias_2)}{q}",
-			"{q}rules_text3{q}: {q}{format_textbox(full_text3())}{q}"
-		]
-		strings := strings + [
-			"{q}rotated{q}: {is_rotated()}",
-			"{q}notes{q}: {q}{sanitize(card.notes)}{q}"
-		]
-		"\{" + join(strings) + "}"
-	}
 	
-	write_cards := {
-		strings := for each card in cards do [write_card()]
-		join(strings)
-	}
-
-	#### load corner masks for the most common card dimensions, so we dont re-load them for every card
+	is_rotated := { input == 523 or input == 902 or input == 1039 or input == 1046 }
+	
+	has_secondary_face := match@(match:"adventure|aftermath|split|flip")
+	
+	q := "\""
+	
+	## load corner masks for the most common card dimensions, so we dont re-load them for every card
 	corner_masks := [
 		"523"  : invert_image("/magic-modules.mse-include/corners/375x523 rounded and antialiased.png"),
 		"902"  : invert_image("/magic-modules.mse-include/corners/646x902 rounded and antialiased.png"),
 		"1039" : invert_image("/magic-modules.mse-include/corners/744x1039 rounded and antialiased.png"),
 		"1046" : invert_image("/magic-modules.mse-include/corners/750x1046 rounded and antialiased.png")
 	]
-
-	write_all_images := {
-		for each card in cards do (
-			card_position := position(of:card, in:set)
-			card_image := to_card_image(card)
-			#### double faced templates
-			if contains(card.shape, match:"double") then (
-				#### check if we need to rotate the front face (if it's a battle)
-				rotated := lang_setting("is_battle")(card.super_type) and width_of(card_image) == 900
-				front_width := if rotated then 523 else 375
-				front_height := if rotated then 375 else 523
-				front_image := crop(card_image, width: front_width, height: front_height, offset_x: 0, offset_y: 0)
-				back_image := crop(card_image, width: 375, height: 523, offset_x: front_width + 2, offset_y: 0)
-				if rotated then front_image := rotate_image(front_image, angle: 90)
-				#### add transparent corners (all double faced templates are 375x523)
-				front_image := set_mask(image: front_image, mask: corner_masks["523"])
-				back_image := set_mask(image: back_image, mask: corner_masks["523"])
-				#### write to disk
-				write_image_file(front_image, file: "img/" + card_position + "_front." + options.image_type)
-				write_image_file(back_image, file: "img/" + card_position + "_back." + options.image_type)
-			)
-			#### single faced templates
-			else (
-				#### check if we need to rotate the card image (if it's a battle)
-				card_width := width_of(card_image)
-				rotated := card_width == 523 or card_width == 902 or card_width == 1039 or card_width == 1046
-				if rotated then card_image := rotate_image(card_image, angle: 90)
-				#### add transparent corners
-				mask_height := to_string(if rotated then card_width else height_of(card_image))
-				corner_mask := corner_masks[mask_height] or else corner_masks["1046"]
-				card_image := set_mask(image: card_image, mask: corner_mask)
-				#### write to disk
-				write_image_file(card_image, file: "img/" + card_position + "." + options.image_type)
-			)
+	
+	## write the image of a card face to disk
+	write_face_image := {
+		## rotate if necessary
+		if rotated then (
+			input := rotate_image(input, angle: 90)
+			temp := width
+			width := height
+			height := temp
 		)
+		
+		## add transparent corners
+		if options.transparent_corners == "yes" then (
+			corner_mask := corner_masks[width] or else corner_masks["1046"]
+			input := set_mask(image: input, mask: corner_mask)
+		)
+		
+		## write
+		write_image_file(input, file: "img/" + position + suffix + "." + options.image_type)
 	}
-
-	main_keys := [
-		"{q}name{q}: {q}{set.title}{q}",
-		"{q}formats{q}: {q}{options.formats}{q}",
-		"{q}image_type{q}: {q}{options.image_type}{q}",
-		"{q}draft_structure{q}: {q}{options.draft_structure}{q}",
-		"{q}unpreviewed{q}: {q}{options.unpreviewed_card_image}{q}",
-		"{q}image_name{q}: {q}position{q}",
-		"{q}v_mana{q}: {q}{options.v_mana_replacement}{q}",
-		"{q}cards{q}: [{write_cards()}]"
-	]
-	write_text_file(file: adj_setcode() + ".json", "\{" + join(main_keys) + "}")
-
+	
+	## start of actual work
+	## iterate on the cards, write their image to disk, store their text
+	card_strings := for each card in cards do (
+		## is this card a back face? if so, we don't need to handle it
+		## it will be handled when we get to its front face
+		front_face := get_front_face(card)
+		if front_face != nil then "" else (
+		
+		## gather info
+		card_position :=	position(of:card, in:set)
+		card_image :=		to_card_image(card)
+		card_dimensions :=	dimensions_of(card_image)
+		card_width :=		card_dimensions.0
+		card_height :=		card_dimensions.1
+		card_is_double :=	contains(card.shape, match:"double")
+		
+		## write image
+		## double faced template
+		if card_is_double then (
+			if card_width == 1489 then (
+				front_width :=		744
+				front_height :=		1039
+				front_rotated :=	false
+				back_width :=		744
+				back_height :=		1039
+				back_offset :=		745
+				back_rotated :=		false
+			)
+			else if card_width == 900 then (
+				front_width :=		523
+				front_height :=		375
+				front_rotated :=	true
+				back_width :=		375
+				back_height :=		523
+				back_offset :=		525
+				back_rotated :=		false
+			)
+			else (
+				front_width :=		375
+				front_height :=		523
+				front_rotated :=	false
+				back_width :=		375
+				back_height :=		523
+				back_offset :=		377
+				back_rotated :=		false
+			)
+			front_image :=	crop(card_image,	width: front_width,	height: front_height,	offset_x: 0,			offset_y: 0)
+			back_image :=	crop(card_image,	width: back_width,	height: back_height,	offset_x: back_offset,	offset_y: 0)
+			
+			write_face_image(front_image,	position: card_position,	width: front_width,	height: front_height,	rotated: front_rotated,	suffix: "_front")
+			write_face_image(back_image,	position: card_position,	width: back_width,	height: back_height,	rotated: back_rotated,	suffix: "_back")
+		)
+		## single faced template, but linked to a back face
+		else if (back_face := get_back_face(card)) != nil then (
+			front_rotated :=	is_rotated(card_width)
+			back_image :=		to_card_image(back_face)
+			back_dimensions :=	dimensions_of(back_image)
+			back_width :=		back_dimensions.0
+			back_height :=		back_dimensions.1
+			back_rotated :=		is_rotated(back_width)
+			
+			write_face_image(card_image,	position: card_position,	width: card_width,	height: card_height,	rotated: front_rotated,	suffix: "_front")
+			write_face_image(back_image,	position: card_position,	width: back_width,	height: back_height,	rotated: back_rotated,	suffix: "_back")
+		)
+		## single faced template, unlinked
+		else (
+			front_rotated :=	is_rotated(card_width)
+			write_face_image(card_image,	position: card_position,	width: card_width,	height: card_height,	rotated: front_rotated,	suffix: "")
+		)
+		
+		## write text
+		## front face info
+		card_string :=
+			",\{" +
+			"{q}card_name{q}: {q}{card_name()}{q}," +
+			"{q}color{q}: {q}{card_color_1()}{q}," +
+			"{q}rarity{q}: {q}{if options.draft_structure == "cube" then "cube" else card_rarity()}{q}," +
+			"{q}type{q}: {q}{sanitize(card.type)}{q}," +
+			"{q}number{q}: {sanitize(card_number())}," +
+			"{q}color_identity{q}: {q}{get_ci()}{q}," +
+			"{q}cost{q}: {q}{mana_cost_replacement_css(card.casting_cost)}{q}," +
+			"{q}rules_text{q}: {q}{format_textbox(full_text())}{q}," +
+			"{q}flavor_text{q}: {q}{format_textbox(card.flavor_text)}{q}," +
+			"{q}pt{q}: {q}{sanitize(card.pt)}{q}," +
+			"{q}special_text{q}: {q}{format_textbox(card.special_text)}{q}," +
+			"{q}shape{q}: {q}{get_shape()}{q}," +
+			"{q}set{q}: {q}{adj_setcode()}{q}," +
+			"{q}loyalty{q}: {q}{sanitize(card.loyalty)}{q}," +
+			"{q}artist{q}: {q}{sanitize(card.illustrator)}{q}," +
+			"{q}alias{q}: {q}{sanitize(card.alias)}{q}," +
+			"{q}rotated{q}: {front_rotated}," +
+			"{q}position{q}: {q}{card_position}{q},"
+		
+		## secondary face info, or back face info from a double faced template
+		if has_secondary_face(card.shape) or card_is_double then card_string := card_string +
+			"{q}card_name2{q}: {q}{card_name_2()}{q}," +
+			"{q}color2{q}: {q}{card_color_2()}{q}," +
+			"{q}type2{q}: {q}{sanitize(card.type_2)}{q}," +
+			"{q}cost2{q}: {q}{mana_cost_replacement_css(card.casting_cost_2)}{q}," +
+			"{q}rules_text2{q}: {q}{format_textbox(full_text_2())}{q}," +
+			"{q}flavor_text2{q}: {q}{format_textbox(card.flavor_text_2)}{q}," +
+			"{q}pt2{q}: {q}{sanitize(sanitize(card.pt_2))}{q}," +
+			"{q}special_text2{q}: {q}{format_textbox(card.special_text_2)}{q}," +
+			"{q}loyalty2{q}: {q}{sanitize(card.loyalty_2)}{q}," +
+			"{q}artist2{q}: {q}{sanitize(card.illustrator_2)}{q}," +
+			"{q}alias2{q}: {q}{sanitize(card.alias_2)}{q}," +
+			"{q}rotated2{q}: {back_rotated}," +
+			"{q}rules_text3{q}: {q}{format_textbox(full_text_3())}{q},"
+		
+		## back face info from a single faced template linked to a back face
+		else if back_face != nil then card_string := card_string +
+			"{q}card_name2{q}: {q}{card_name_back()}{q}," +
+			"{q}color2{q}: {q}{card_color_back()}{q}," +
+			"{q}type2{q}: {q}{sanitize(back_face.type)}{q}," +
+			"{q}cost2{q}: {q}{mana_cost_replacement_css(back_face.casting_cost)}{q}," +
+			"{q}rules_text2{q}: {q}{format_textbox(full_text_back())}{q}," +
+			"{q}flavor_text2{q}: {q}{format_textbox(back_face.flavor_text)}{q}," +
+			"{q}pt2{q}: {q}{sanitize(sanitize(back_face.pt))}{q}," +
+			"{q}special_text2{q}: {q}{format_textbox(back_face.special_text)}{q}," +
+			"{q}loyalty2{q}: {q}{sanitize(back_face.loyalty)}{q}," +
+			"{q}artist2{q}: {q}{sanitize(back_face.illustrator)}{q}," +
+			"{q}alias2{q}: {q}{sanitize(back_face.alias)}{q}," +
+			"{q}rotated2{q}: {back_rotated}," +
+			"{q}rules_text3{q}: {q}{format_textbox(full_text_3())}{q},"
+		
+		## notes
+		card_string + "{q}notes{q}: {q}{sanitize(card.notes)}{q}}")
+	)
+	
+	## write final json file
+	main_string :=
+		"\{" +
+		"{q}name{q}: {q}{set.title}{q}," +
+		"{q}formats{q}: {q}{options.formats}{q}," +
+		"{q}image_type{q}: {q}{options.image_type}{q}," +
+		"{q}draft_structure{q}: {q}{options.draft_structure}{q}," +
+		"{q}unpreviewed{q}: {q}{options.unpreviewed_card_image}{q}," +
+		"{q}image_name{q}: {q}position{q}," +
+		"{q}v_mana{q}: {q}{options.v_mana_replacement}{q}," +
+		"{q}cards{q}: [{substring(card_strings, begin:1)}]" +
+		"}"
+	
+	write_text_file(file: adj_setcode() + ".json", main_string)
+	
+	## write symbol and logo image files
 	write_image_file({symbol_variation(symbol: set.symbol, variation: options.symbol_rarity)}(), file: "icon.png", width: 512, height: 512)
 	write_image_file({symbol_variation(symbol: set.symbol, variation: options.symbol_rarity)}(), file: "logo.png", width: 320, height: 320)
-
+	
+	## write set description file
 	if options.export_description == "yes"
 		then write_text_file(file: "splash.md", set.description)
-
-	write_all_images()
+	
 	"This file doesn't contain anything. Exported files can be found in the name-files folder with the same name you saved as."
